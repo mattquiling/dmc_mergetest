@@ -44,7 +44,7 @@
     </div>
 
     <!-- STATISTICS CARDS -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="display: none;">
 
         <!-- Lowest Price Card -->
         <div class="relative overflow-hidden rounded-2xl
@@ -94,9 +94,9 @@
     <div class="relative overflow-hidden rounded-3xl bg-white p-8 shadow-2xl">
         <h3 class="text-xl font-bold text-gray-800 mb-6">Search Results</h3>
         
-        <!-- GRID CONTAINER -->
-        <div id="itemsGrid" class="grid grid-cols-1 mobile:grid-cols-2 tablet:grid-cols-3 lg:grid-cols-4 gap-6">
-            <div class="col-span-full text-center py-12 text-gray-400">
+        <!-- RESULTS CONTAINER -->
+        <div id="itemsGrid" class="space-y-6">
+            <div class="text-center py-12 text-gray-400">
                 <i data-feather="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
                 <p class="text-lg">Start by searching for an item to see available options</p>
             </div>
@@ -166,6 +166,8 @@
     suggestionsContainer.className = 'absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto hidden';
     document.getElementById('searchInputWrapper').appendChild(suggestionsContainer);
 
+    const placeholderImage = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Crect fill=%22%23e5e7eb%22 width=%22400%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2245%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-family=%22sans-serif%22 font-size=%2248%22 fill=%22%239ca3af%22%3ENo Image%3C/text%3E%3C/svg%3E';
+
     let currentSelectedItem = null;
     let searchTimeout;
 
@@ -177,42 +179,10 @@
         }).format(value);
     }
 
-    function updatePriceCards(filteredData) {
-        if (filteredData.length === 0) {
-            document.getElementById('lowestPriceValue').textContent = '₱ 0.00';
-            document.getElementById('lowestPriceItem').textContent = '-';
-            document.getElementById('highestPriceValue').textContent = '₱ 0.00';
-            document.getElementById('highestPriceItem').textContent = '-';
-            return;
-        }
-
-        // Get all prices from all suppliers
-        let allPrices = [];
-        filteredData.forEach(item => {
-            item.suppliers.forEach(supplier => {
-                allPrices.push({
-                    price: supplier.price,
-                    itemName: item.name,
-                    supplier: supplier.supplier
-                });
-            });
-        });
-
-        if (allPrices.length > 0) {
-            const lowest = allPrices.reduce((min, p) => p.price < min.price ? p : min);
-            const highest = allPrices.reduce((max, p) => p.price > max.price ? p : max);
-
-            document.getElementById('lowestPriceValue').textContent = formatPrice(lowest.price);
-            document.getElementById('lowestPriceItem').textContent = `${lowest.itemName} (${lowest.supplier})`;
-            document.getElementById('highestPriceValue').textContent = formatPrice(highest.price);
-            document.getElementById('highestPriceItem').textContent = `${highest.itemName} (${highest.supplier})`;
-        }
-    }
-
     function renderGrid(filteredData) {
         if (filteredData.length === 0) {
             itemsGrid.innerHTML = `
-                <div class="col-span-full text-center py-12 text-gray-400">
+                <div class="text-center py-12 text-gray-400">
                     <i data-feather="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
                     <p class="text-lg">No items found</p>
                 </div>
@@ -224,46 +194,45 @@
         itemsGrid.innerHTML = filteredData.map(item => {
             // Sort suppliers by price (lowest first)
             const sortedSuppliers = [...item.suppliers].sort((a, b) => a.price - b.price);
-            const lowestPrice = sortedSuppliers[0].price;
 
             return `
-                <div class="group bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-lg hover:border-blue-300 transition-all duration-300">
-                    <!-- IMAGE -->
-                    <div class="relative h-48 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
-                        <img src="${item.image || '/images/placeholder.jpg'}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                        <div class="absolute top-3 right-3 bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
-                            ${item.number}
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300 p-6">
+                    <!-- PRODUCT HEADER -->
+                    <div class="flex items-start gap-4 mb-6 pb-6 border-b border-gray-100">
+                        <!-- PRODUCT IMAGE -->
+                        <div class="h-24 w-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg overflow-hidden flex-shrink-0">
+                            <img src="${item.image || placeholderImage}" 
+                                 alt="${item.name}" 
+                                 class="w-full h-full object-cover"
+                                 onerror="this.src='${placeholderImage}'">
+                        </div>
+
+                        <!-- PRODUCT INFO -->
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-600 font-semibold">Item #${item.number}</p>
+                            <h4 class="text-lg font-bold text-gray-900 mb-1">${item.name}</h4>
+                            <p class="text-sm text-gray-500">Project: ${item.project}</p>
                         </div>
                     </div>
 
-                    <!-- CONTENT -->
-                    <div class="p-5">
-                        <!-- ITEM NAME AND PRICE -->
-                        <h4 class="font-semibold text-gray-900 text-sm mb-1 line-clamp-2">${item.name}</h4>
-                        <p class="text-2xl font-bold text-blue-600 mb-4">${formatPrice(lowestPrice)}</p>
-
-                        <!-- SUPPLIERS -->
-                        <div class="space-y-2 mb-4">
-                            <p class="text-xs font-semibold text-gray-600 uppercase">Suppliers</p>
-                            ${sortedSuppliers.slice(0, 3).map((supplier, idx) => `
-                                <div class="flex items-center justify-between p-2.5 rounded-lg ${idx === 0 ? 'bg-green-50 border border-green-200' : 'bg-gray-50'} text-xs">
+                    <!-- SUPPLIERS LIST -->
+                    <div>
+                        <p class="text-sm font-bold text-gray-700 mb-3">Available from ${sortedSuppliers.length} supplier${sortedSuppliers.length !== 1 ? 's' : ''}</p>
+                        <div class="space-y-2">
+                            ${sortedSuppliers.map((supplier, idx) => `
+                                <div class="flex items-center justify-between p-3 rounded-lg ${idx === 0 ? 'bg-green-50 border border-green-200' : 'bg-gray-50 border border-gray-100'} group">
                                     <div>
-                                        <p class="font-semibold text-gray-900">${supplier.supplier}${idx === 0 ? ' ✓' : ''}</p>
-                                        <p class="text-gray-600">${formatPrice(supplier.price)}</p>
+                                        <p class="font-semibold text-gray-900 text-sm">${supplier.supplier}${idx === 0 ? ' <span class="text-green-600 ml-2">✓ Lowest</span>' : ''}</p>
+                                        <p class="text-lg font-bold text-blue-600">${formatPrice(supplier.price)}</p>
                                     </div>
                                     <button 
-                                        class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-semibold"
-                                        onclick="openAddToProjectModal('${item.name}', '${supplier.supplier}', ${supplier.price})">
-                                        Add
+                                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold text-sm whitespace-nowrap"
+                                        onclick="openAddToProjectModal('${item.name}', '${supplier.supplier}', ${supplier.price}, '${item.number}')">
+                                        Add to Project
                                     </button>
                                 </div>
                             `).join('')}
                         </div>
-
-                        <!-- MORE SUPPLIERS -->
-                        ${sortedSuppliers.length > 3 ? `
-                            <p class="text-xs text-gray-500 text-center">+${sortedSuppliers.length - 3} more suppliers</p>
-                        ` : ''}
                     </div>
                 </div>
             `;
@@ -299,39 +268,28 @@
     }
 
     function performSearch(query) {
-        console.log('Performing search for:', query);
-        
         if (query.trim().length === 0) {
             suggestionsContainer.classList.add('hidden');
             itemsGrid.innerHTML = `
-                <div class="col-span-full text-center py-12 text-gray-400">
+                <div class="text-center py-12 text-gray-400">
                     <i data-feather="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
                     <p class="text-lg">Start by searching for an item to see available options</p>
                 </div>
             `;
-            updatePriceCards([]);
             return;
         }
 
         // Make API call
-        const url = `/api/search-items?q=${encodeURIComponent(query)}`;
-        console.log('API URL:', url);
-
-        fetch(url)
-            .then(response => {
-                console.log('API Response Status:', response.status);
-                return response.json();
-            })
+        fetch(`/api/search-items?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
             .then(data => {
-                console.log('API Response Data:', data);
                 displaySuggestions(data);
                 if (data.length > 0) {
                     renderGrid(data);
-                    updatePriceCards(data);
                 } else {
                     suggestionsContainer.classList.add('hidden');
                     itemsGrid.innerHTML = `
-                        <div class="col-span-full text-center py-12 text-gray-400">
+                        <div class="text-center py-12 text-gray-400">
                             <i data-feather="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
                             <p class="text-lg">No items found matching your search</p>
                         </div>
@@ -340,7 +298,12 @@
             })
             .catch(error => {
                 console.error('Search error:', error);
-                alert('Error searching items: ' + error.message);
+                suggestionsContainer.classList.add('hidden');
+                itemsGrid.innerHTML = `
+                    <div class="text-center py-12 text-gray-400">
+                        <p class="text-lg">Error searching items. Please try again.</p>
+                    </div>
+                `;
             });
     }
 
@@ -348,17 +311,21 @@
         searchInput.value = itemName;
         suggestionsContainer.classList.add('hidden');
         renderGrid([itemData]);
-        updatePriceCards([itemData]);
     }
 
     // Real-time search as typing
     searchInput.addEventListener('input', (e) => {
         clearTimeout(searchTimeout);
         const query = e.target.value.trim();
-        console.log('Input event triggered, query:', query);
         
         if (query.length === 0) {
             suggestionsContainer.classList.add('hidden');
+            itemsGrid.innerHTML = `
+                <div class="text-center py-12 text-gray-400">
+                    <i data-feather="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
+                    <p class="text-lg">Start by searching for an item to see available options</p>
+                </div>
+            `;
         } else {
             // Debounce search to avoid too many requests
             searchTimeout = setTimeout(() => {
@@ -387,8 +354,8 @@
         }
     });
 
-    function openAddToProjectModal(itemName, supplier, price) {
-        currentSelectedItem = { itemName, supplier, price };
+    function openAddToProjectModal(itemName, supplier, price, itemNumber) {
+        currentSelectedItem = { itemName, supplier, price, itemNumber };
         
         document.getElementById('modalItemName').textContent = itemName;
         document.getElementById('modalSupplier').textContent = supplier;

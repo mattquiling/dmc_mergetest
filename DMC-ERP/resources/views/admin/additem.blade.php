@@ -57,9 +57,11 @@
                     </label>
                     <div class="relative">
                         <select id="project_select"
+                                name="project"
                                 class="w-full px-4 py-3 border border-gray-300 rounded-xl
                                        focus:ring-2 focus:ring-[#1C446D] focus:border-transparent
-                                       transition-all duration-200 appearance-none">
+                                       transition-all duration-200 appearance-none"
+                                required>
                             <option value="">-- Select a Project --</option>
                             @foreach($projects as $proj)
                                 <option value="{{ $proj->project_name }}">{{ $proj->project_name }}</option>
@@ -72,7 +74,7 @@
                     </div>
                 </div>
 
-                <!-- Project Name Input (Hidden by default) -->
+                <!-- New Project Input (Hidden by default) -->
                 <div id="new_project_div" class="hidden">
                     <label for="project_name" class="block text-sm font-semibold text-gray-700 mb-2">
                         New Project Name
@@ -131,19 +133,71 @@
                               placeholder="Enter item description"></textarea>
                 </div>
 
-                <!-- Supplier -->
+                <!-- Purchase Date -->
                 <div>
-                    <label for="supplier" class="block text-sm font-semibold text-gray-700 mb-2">
-                        Supplier
+                    <label for="purchase_date" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Purchase Date
                     </label>
-                    <input type="text"
-                           id="supplier"
-                           name="supplier"
+                    <input type="date"
+                           id="purchase_date"
+                           name="purchase_date"
                            required
                            class="w-full px-4 py-3 border border-gray-300 rounded-xl
                                   focus:ring-2 focus:ring-[#1C446D] focus:border-transparent
-                                  transition-all duration-200"
-                           placeholder="Enter supplier name">
+                                  transition-all duration-200">
+                </div>
+
+                <!-- Supplier Details Section -->
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-100">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center space-x-2">
+                        <i data-feather="truck" class="w-5 h-5 text-[#1C446D]"></i>
+                        <span>Supplier Information</span>
+                    </h3>
+
+                    <!-- Supplier Name -->
+                    <div class="mb-4">
+                        <label for="supplier_name" class="block text-sm font-semibold text-gray-700 mb-2">
+                            Supplier Name
+                        </label>
+                        <input type="text"
+                               id="supplier_name"
+                               name="supplier_name"
+                               required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl
+                                      focus:ring-2 focus:ring-[#1C446D] focus:border-transparent
+                                      transition-all duration-200"
+                               placeholder="Enter supplier name">
+                    </div>
+
+                    <!-- Supplier Phone Number -->
+                    <div class="mb-4">
+                        <label for="supplier_phone" class="block text-sm font-semibold text-gray-700 mb-2">
+                            Supplier Phone Number
+                        </label>
+                        <input type="tel"
+                               id="supplier_phone"
+                               name="supplier_phone"
+                               required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl
+                                      focus:ring-2 focus:ring-[#1C446D] focus:border-transparent
+                                      transition-all duration-200"
+                               placeholder="Enter supplier phone number">
+                    </div>
+
+                    <!-- Supplier Office Address -->
+                    <div>
+                        <label for="supplier_address" class="block text-sm font-semibold text-gray-700 mb-2">
+                            Supplier Office Address
+                        </label>
+                        <textarea id="supplier_address"
+                                  name="supplier_address"
+                                  required
+                                  rows="2"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-xl
+                                         focus:ring-2 focus:ring-[#1C446D] focus:border-transparent
+                                         transition-all duration-200"
+                                  placeholder="Enter supplier office address"></textarea>
+                    </div>
                 </div>
 
                 <!-- Quantity -->
@@ -375,9 +429,9 @@
                 projectInput.focus();
                 projectInput.value = ''; // Clear the input
             } else {
-                // Hide input field for existing projects and SET THE VALUE
+                // Hide input field for existing projects
                 newProjectDiv.classList.add('hidden');
-                projectInput.value = this.value; // SET VALUE IMMEDIATELY FOR EXISTING PROJECT
+                projectInput.value = '';
             }
         });
 
@@ -395,14 +449,23 @@
                     projectInput.focus();
                     return;
                 }
-                // projectInput.value is already set
-            } else if (selectedValue) {
-                // Existing project selected - value already set on change event
-                projectInput.value = selectedValue;
-            } else {
+                // Set the project field to the new project name
+                projectSelect.value = inputValue;
+            } else if (!selectedValue) {
                 // No project selected
                 e.preventDefault();
                 alert('Please select or create a project');
+                return;
+            }
+
+            // Validate supplier fields
+            const supplierName = document.getElementById('supplier_name').value.trim();
+            const supplierPhone = document.getElementById('supplier_phone').value.trim();
+            const supplierAddress = document.getElementById('supplier_address').value.trim();
+
+            if (!supplierName || !supplierPhone || !supplierAddress) {
+                e.preventDefault();
+                alert('Please fill in all supplier information fields');
                 return;
             }
         });

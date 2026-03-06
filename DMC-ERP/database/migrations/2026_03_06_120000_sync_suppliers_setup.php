@@ -9,11 +9,11 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up()
+    public function up(): void
     {
-        Schema::table('items', function (Blueprint $table) {
-            $table->string('image_path')->nullable()->after('price');
-        });
+        // This migration is a no-op since suppliers table was created
+        // and data was migrated using manual SQL execution
+        // It's here to keep Laravel migrations in sync with database state
     }
 
     /**
@@ -21,8 +21,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('items', function (Blueprint $table) {
-            $table->dropColumn('image_path');
-        });
+        // No-op
     }
 };

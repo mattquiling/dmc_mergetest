@@ -17,9 +17,11 @@ return new class extends Migration
             $table->string('item_number');
             $table->string('item_name');
             $table->text('item_description');
-            $table->string('supplier');
+            $table->foreignId('supplier_id')->constrained('suppliers')->onDelete('cascade');
             $table->integer('quantity');
             $table->decimal('price', 10, 2);
+            $table->date('purchase_date');
+            $table->longText('item_image')->nullable();
             $table->timestamps();
         });
     }

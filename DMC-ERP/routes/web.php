@@ -230,33 +230,34 @@ Route::get('/admin/additem', function () {
 
 Route::post('/admin/additem', function () {
     request()->validate([
-        'project_name' => 'required|string|max:255',
+        'project' => 'required|string|max:255',
+        'project_name' => 'nullable|string|max:255',
         'item_number' => 'required|string|max:255',
         'item_name' => 'required|string|max:255',
         'item_description' => 'required|string',
-        'supplier' => 'required|string|max:255',
+        'supplier_name' => 'required|string|max:255',
+        'supplier_phone' => 'required|string|max:255',
+        'supplier_address' => 'required|string',
         'quantity' => 'required|integer|min:0',
         'price' => 'required|numeric|min:0',
+        'purchase_date' => 'required|date',
         'base64_image' => 'nullable|string',
     ]);
 
-    $projectName = request('project_name');
+    $projectName = request('project') === 'add_new' ? request('project_name') : request('project');
     $itemName = request('item_name');
     $imagePath = null;
 
     // Handle image upload
     if (request('base64_image')) {
         try {
-            // Create slug for project name (lowercase, spaces to underscores)
-            $projectSlug = strtolower(preg_replace('/\s+/', '_', trim($projectName)));
-            
             // Create slug for item name (lowercase, spaces to underscores)
-            $itemSlug = strtolower(preg_replace('/\s+/', '_', trim($itemName))) . '.jpg';
+            $itemSlug = strtolower(preg_replace('/\s+/', '_', trim($itemName))) . '_' . time() . '.jpg';
 
             // Create directory structure if it doesn't exist
-            $projectDir = storage_path('app/public/items/projects/' . $projectSlug);
-            if (!is_dir($projectDir)) {
-                mkdir($projectDir, 0755, true);
+            $itemDir = storage_path('app/public/items');
+            if (!is_dir($itemDir)) {
+                mkdir($itemDir, 0755, true);
             }
 
             // Extract base64 data
@@ -267,15 +268,34 @@ Route::post('/admin/additem', function () {
 
             // Decode and save image
             $imageData = base64_decode($base64Image);
-            $filepath = $projectDir . '/' . $itemSlug;
+            $filepath = $itemDir . '/' . $itemSlug;
 
             file_put_contents($filepath, $imageData);
 
             // Store relative path in database
-            $imagePath = 'items/projects/' . $projectSlug . '/' . $itemSlug;
+            $imagePath = 'items/' . $itemSlug;
         } catch (\Exception $e) {
             \Log::error('Image upload failed: ' . $e->getMessage());
         }
+    }
+
+    // Create or get supplier
+    $supplier = DB::table('suppliers')
+        ->where('supplier_name', request('supplier_name'))
+        ->where('phone_number', request('supplier_phone'))
+        ->where('address', request('supplier_address'))
+        ->first();
+
+    if ($supplier) {
+        $supplierId = $supplier->id;
+    } else {
+        $supplierId = DB::table('suppliers')->insertGetId([
+            'supplier_name' => request('supplier_name'),
+            'phone_number' => request('supplier_phone'),
+            'address' => request('supplier_address'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     // Auto-create project if it doesn't exist
@@ -290,10 +310,11 @@ Route::post('/admin/additem', function () {
         'item_number' => request('item_number'),
         'item_name' => request('item_name'),
         'item_description' => request('item_description'),
-        'supplier' => request('supplier'),
+        'supplier_id' => $supplierId,
         'quantity' => request('quantity'),
         'price' => request('price'),
-        'image_path' => $imagePath,
+        'purchase_date' => request('purchase_date'),
+        'item_image' => $imagePath,
         'created_at' => now(),
         'updated_at' => now(),
     ]);
@@ -327,7 +348,7 @@ Route::get('/api/search-items', function (Request $request) {
     $itemDetails = DB::table('items')
         ->where('item_number', 'LIKE', '%' . $query . '%')
         ->orWhere('item_name', 'LIKE', '%' . $query . '%')
-        ->select('item_number', 'item_name', 'project', 'supplier', 'price', 'quantity')
+        ->select('item_number', 'item_name', 'project', 'supplier', 'price', 'quantity', 'image_path')
         ->get();
 
     if ($itemDetails->isEmpty()) {
@@ -340,11 +361,17 @@ Route::get('/api/search-items', function (Request $request) {
         $key = $item->item_number . '|' . $item->item_name;
         
         if (!isset($groupedItems[$key])) {
+            // Construct image URL
+            $imageUrl = null;
+            if ($item->image_path) {
+                $imageUrl = '/storage/' . $item->image_path;
+            }
+            
             $groupedItems[$key] = [
                 'number' => $item->item_number,
                 'name' => $item->item_name,
                 'project' => $item->project,
-                'image' => '/images/placeholder.jpg',
+                'image' => $imageUrl,
                 'suppliers' => []
             ];
         }
